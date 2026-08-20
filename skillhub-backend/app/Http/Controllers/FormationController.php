@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Formation;
+use App\Models\Enrollment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use App\Services\ActivityLogService;
+
 
 // ─────────────────────────────────────────────────────────────────
 // FormationController.php
@@ -98,6 +100,15 @@ class FormationController extends Controller
         // Incrémente nombre_vues directement en BDD
         // increment() fait un UPDATE atomique — pas de race condition
         $formation->increment('nombre_vues');
+        // Met à jour l'activité de l'apprenant connecté
+        // uniquement s'il est inscrit à cette formation.
+        if ($request->auth_user_id) {
+            Enrollment::where('utilisateur_id', $request->auth_user_id)
+        ->where('formation_id', $formation->id)
+        ->update([
+            'last_activity_at' => now(),
+        ]);
+        }
 
         // Log MongoDB — trace chaque consultation de formation
         // auth_user_id peut être null si l'utilisateur n'est pas connecté
